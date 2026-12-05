@@ -1,12 +1,56 @@
 # Secure Exam Question Paper Access System
 
+[![CI](https://github.com/saran-2004/Secure-Exam-Question-Paper-Access-System/actions/workflows/ci.yml/badge.svg)](https://github.com/saran-2004/Secure-Exam-Question-Paper-Access-System/actions/workflows/ci.yml)
+
+A web app that keeps exam question papers locked until they are allowed to be opened.
+A paper is encrypted the moment it is uploaded, its key is split between several
+approvers, and it can only be decrypted when enough approvers have signed off **and**
+the exam window has started. Every action lands in a tamper-evident audit log.
+
+**Live demo:** _deploying soon_ (frontend on Vercel, API on Render, database on MongoDB Atlas)
+
+## Highlights
+
+- **AES-256-GCM** encryption of every uploaded paper; the key never sits in the database in plain form.
+- **Shamir secret sharing (k-of-n):** the paper key is split into shares, one per approver. Any k approvals rebuild it, fewer reveal nothing.
+- **Time-lock:** even with k approvals, a paper cannot be unlocked before its exam start time.
+- **Tamper-evident audit chain:** each log entry is HMAC-chained to the previous one; one click verifies the whole chain.
+- **Auth done properly:** bcrypt password hashes, 15-minute JWT access tokens kept in memory, rotating httpOnly refresh cookie with reuse detection, instant revocation on logout or role change, rate-limited login and signup.
+- **Role-based access:** setter, approver, invigilator and admin, enforced on the server for every request.
+
+## Tech stack
+
+Node.js, Express 5, MongoDB (Mongoose), JSON Web Tokens, bcrypt, Node `crypto` (AES-256-GCM, HMAC-SHA256),
+custom GF(256) Shamir implementation, vanilla HTML/CSS/JS frontend with a strict Content Security Policy.
+
+## Team
+
+This was a three-person team project.
+
+| Member | Contribution |
+|---|---|
+| **Hima Prasobh** | Cryptography core: AES-256-GCM paper encryption, GF(256) arithmetic, Shamir secret sharing, share wrapping (`crypto/`) |
+| **Rinu Ann** | Paper workflow backend: upload, approvals, time-locked unlock, audit hash chain (`backend/controllers/paperController.js`, `auditController.js`, `services/auditLog.js`, `utils/timeLock.js`) |
+| **Saranya K** ([@saran-2004](https://github.com/saran-2004)) | Authentication and authorization: bcrypt password hashing, JWT access/refresh tokens and middleware, role guards, admin role management, rate limiting (`backend/controllers/authController.js`, `middleware/`, `utils/tokens.js`) |
+
+Original team repository: [clearlynew/Secure-Exam-Question-Paper-Access-System](https://github.com/clearlynew/Secure-Exam-Question-Paper-Access-System).
+This copy is Saranya's, with deployment setup (Render + Vercel + Atlas) and CI added.
+
+## Deployment
+
+See [DEPLOYMENT.md](DEPLOYMENT.md). In short: the API runs on Render (`render.yaml`), the static
+frontend on Vercel (`frontend/vercel.json`), and Vercel forwards `/api/*` to Render so the browser
+only ever talks to one origin (the refresh cookie stays first-party).
+
+## Project layout
+
 ```
 backend/    Express + MongoDB API (auth, papers, audit chain). Also serves ../frontend
 frontend/   Static web UI (index.html, css/, js/) — talks to the backend's /api
 crypto/     AES-256-GCM + Shamir secret sharing (used by backend/controllers/paperController.js)
 ```
 
-## Run
+## Run locally
 
 ```bash
 cd backend

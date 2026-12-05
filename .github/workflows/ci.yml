@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+    env:
+      MONGO_URI: mongodb://127.0.0.1:27017/examdb_ci
+      PORT: "5000"
+      ADMIN_EMAIL: admin@iiitkottayam.ac.in
+      ADMIN_PASSWORD: Ci-Admin!Passw0rd-2026
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci --prefix backend
+
+      - name: Generate throwaway secrets
+        run: |
+          gen() { node -e "console.log(require('crypto').randomBytes($1).toString('base64url'))"; }
+          echo "JWT_SECRET=$(gen 48)" >> "$GITHUB_ENV"
+          echo "JWT_REFRESH_SECRET=$(gen 48)" >> "$GITHUB_ENV"
+          echo "AUDIT_HMAC_KEY=$(gen 48)" >> "$GITHUB_ENV"
+          echo "SHARE_WRAP_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")" >> "$GITHUB_ENV"
+
+      - name: Crypto unit tests
+        run: node crypto/test.js
+      - name: Backend unit tests (no DB)
+        run: node backend/test-units.js
+
+      - name: Start API (first admin is created on boot)
+        run: |
+          node backend/server.js > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:5000/api/health && break; sleep 1; done
+          sleep 2; cat server.log
+
+      - name: Auth + admin tests
+        working-directory: backend
+        run: node test-auth-admin.js
+      - name: Full paper flow tests
+        working-directory: backend
+        run: node test-flow.js
+      - name: Server log
+        if: always()
+        run: cat server.log

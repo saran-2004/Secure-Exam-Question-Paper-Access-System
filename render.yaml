@@ -1,0 +1,50 @@
+# Render Blueprint for the backend API.
+# Render dashboard -> New -> Blueprint -> pick this repo.
+# The frontend is deployed separately on Vercel (see DEPLOYMENT.md).
+services:
+  - type: web
+    name: secure-exam-paper-api
+    runtime: node
+    plan: free
+    region: singapore
+    # No rootDir: the backend imports ../crypto, so the whole repo is needed.
+    buildCommand: npm ci --prefix backend
+    startCommand: node backend/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Requests reach the app through Render's proxy (and Vercel's, for the UI).
+      - key: TRUST_PROXY
+        value: "1"
+      # Browser traffic arrives via Vercel's /api proxy, so many visitors can share
+      # one upstream IP. Keep the global per-IP limit roomy; per-account login
+      # limits still apply.
+      - key: API_RATE_MAX
+        value: "2000"
+      - key: LOGIN_IP_RATE_MAX
+        value: "300"
+      # Secrets: Render generates long random values once and keeps them.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: AUDIT_HMAC_KEY
+        generateValue: true
+      # 32 random bytes (base64). Losing it makes stored papers undecryptable:
+      # copy it from the Render dashboard into a password manager.
+      - key: SHARE_WRAP_KEY
+        generateValue: true
+      # Filled in by you in the dashboard:
+      - key: MONGO_URI
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        value: Administrator

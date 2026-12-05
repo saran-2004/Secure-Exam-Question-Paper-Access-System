@@ -1,4 +1,16 @@
+# Dependencies
 node_modules/
+
+# Secrets: never commit real env files (backend/.env.example is the template)
+.env
+.env.*
+!.env.example
+
+# Encrypted papers / exported shares from local testing
 *.enc
 share-*.txt
-.env
+
+# Tooling
+.vercel/
+.DS_Store
+*.log

@@ -11,6 +11,7 @@ const multer = require("multer");
 const cookieParser = require("cookie-parser");
 
 const connectDB = require("./config/db");
+const bootstrapAdmin = require("./services/bootstrapAdmin");
 const authRoutes = require("./routes/authRoutes");
 const paperRoutes = require("./routes/paperRoutes");
 const auditRoutes = require("./routes/auditRoutes");
@@ -64,8 +65,10 @@ app.use(cookieParser());
 // Serve the frontend (static files from ../frontend)
 app.use(express.static(path.join(__dirname, "..", "frontend")));
 
-// Connect MongoDB
-connectDB();
+// Connect MongoDB, then create the first admin if the database has none
+connectDB()
+    .then(bootstrapAdmin)
+    .catch((err) => console.error("Admin bootstrap failed:", err.message));
 
 // Rate limit every API call
 app.use("/api", apiLimiter);
