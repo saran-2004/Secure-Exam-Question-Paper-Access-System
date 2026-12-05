@@ -1,0 +1,67 @@
+name: README screenshots
+
+# Runs the real app (MongoDB + API + frontend) with demo data and commits
+# fresh screenshots to docs/screenshots on the same branch.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/readme-shots/**"
+      - ".github/workflows/readme-screenshots.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+    env:
+      MONGO_URI: mongodb://127.0.0.1:27017/examdb_demo
+      PORT: "5000"
+      ADMIN_NAME: Exam Cell Admin
+      ADMIN_EMAIL: examcell@iiitkottayam.ac.in
+      ADMIN_PASSWORD: Demo-Boot!Passw0rd-2026
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix backend
+      - name: Generate throwaway secrets
+        run: |
+          gen() { node -e "console.log(require('crypto').randomBytes($1).toString('base64url'))"; }
+          echo "JWT_SECRET=$(gen 48)" >> "$GITHUB_ENV"
+          echo "JWT_REFRESH_SECRET=$(gen 48)" >> "$GITHUB_ENV"
+          echo "AUDIT_HMAC_KEY=$(gen 48)" >> "$GITHUB_ENV"
+          echo "SHARE_WRAP_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")" >> "$GITHUB_ENV"
+      - name: Start app
+        run: |
+          node backend/server.js > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:5000/api/health && break; sleep 1; done
+          sleep 2
+      - name: Seed demo data
+        run: node scripts/readme-shots/seed-demo.js
+      - name: Install Playwright
+        working-directory: scripts/readme-shots
+        run: |
+          npm init -y > /dev/null
+          npm install --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Take screenshots
+        run: mkdir -p docs/screenshots && node scripts/readme-shots/shoot.js
+      - name: Server log
+        if: always()
+        run: cat server.log
+      - name: Commit screenshots
+        run: |
+          rm -f scripts/readme-shots/package.json
+          git config user.name "Saranya K"
+          git config user.email "147619617+saran-2004@users.noreply.github.com"
+          git add docs/screenshots
+          git diff --cached --quiet && exit 0
+          git commit -m "Update README screenshots"
+          git push
