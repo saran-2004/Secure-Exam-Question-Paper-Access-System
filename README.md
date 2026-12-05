@@ -7,7 +7,7 @@ A paper is encrypted the moment it is uploaded, its key is split between several
 approvers, and it can only be decrypted when enough approvers have signed off **and**
 the exam window has started. Every action lands in a tamper-evident audit log.
 
-**Live demo:** _deploying soon_ (frontend on Vercel, API on Render, database on MongoDB Atlas)
+**Live demo:** [exammmiiitkottayam.vercel.app](https://exammmiiitkottayam.vercel.app) (frontend on Vercel, API on Render, database on MongoDB Atlas; the free API sleeps when idle, so the first load can take up to a minute)
 
 ## Highlights
 
