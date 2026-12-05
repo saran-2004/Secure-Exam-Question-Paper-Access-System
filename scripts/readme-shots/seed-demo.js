@@ -46,6 +46,11 @@ async function main() {
   const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
   const MIN = 60_000;
   const at = (min) => new Date(Date.now() + min * MIN).toISOString();
+  // Future exams start at a tidy 9:30 AM IST (04:00 UTC) on day +N
+  const day = (n, hours) => {
+    const d = new Date(); d.setUTCDate(d.getUTCDate() + n); d.setUTCHours(4, 0, 0, 0);
+    return [(d - Date.now()) / MIN, (d - Date.now()) / MIN + hours * 60];
+  };
 
   async function upload(title, file, startMin, endMin, approvers, k) {
     const form = new FormData();
@@ -71,14 +76,14 @@ async function main() {
   await approve(cn, ravi); await approve(cn, arjun);
 
   // Time-locked: fully approved but the exam starts in 2 days
-  const ds = await upload('CS204 Data Structures - Quiz 2', 'CS204_quiz2.pdf', 2 * 1440, 2 * 1440 + 60, panel, 2);
+  const ds = await upload('CS204 Data Structures - Quiz 2', 'CS204_quiz2.pdf', ...day(2, 1), panel, 2);
   await approve(ds, ravi); await approve(ds, meera);
 
   // Waiting for approvals
-  const la = await upload('MA201 Linear Algebra - Mid Semester', 'MA201_midsem.pdf', 1440, 1440 + 120, panel, 2);
+  const la = await upload('MA201 Linear Algebra - Mid Semester', 'MA201_midsem.pdf', ...day(1, 2), panel, 2);
   await approve(la, ravi);
-  await upload('EC205 Digital Electronics - Supplementary', 'EC205_supple.pdf', 3 * 1440, 3 * 1440 + 180, panel, 3);
-  await upload('CS310 Database Systems - End Semester', 'CS310_endsem.pdf', 4 * 1440, 4 * 1440 + 180, [ravi, meera], 2);
+  await upload('EC205 Digital Electronics - Supplementary', 'EC205_supple.pdf', ...day(3, 3), panel, 3);
+  await upload('CS310 Database Systems - End Semester', 'CS310_endsem.pdf', ...day(4, 3), [ravi, meera], 2);
 
   console.log(`Demo data ready. Users: ${[setter, ravi, meera, arjun].map((u) => u.email).join(', ')} (password ${PW})`);
 }
