@@ -15,7 +15,7 @@ jobs:
       MONGO_URI: mongodb://127.0.0.1:27017/examdb_ci
       PORT: "5000"
       ADMIN_EMAIL: admin@iiitkottayam.ac.in
-      ADMIN_PASSWORD: Ci-Admin!Passw0rd-2026
+      ADMIN_PASSWORD: Ci-Boot!Passw0rd-2026
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
