@@ -52,7 +52,7 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.49.1
           npx playwright install --with-deps chromium
       - name: Take screenshots
-        run: mkdir -p docs/screenshots && node scripts/readme-shots/shoot.js
+        run: rm -rf docs/screenshots && mkdir -p docs/screenshots && node scripts/readme-shots/shoot.js
       - name: Server log
         if: always()
         run: cat server.log

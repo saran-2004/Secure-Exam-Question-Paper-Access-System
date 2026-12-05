@@ -17,7 +17,7 @@ async function step(name, fn) {
 
 async function main() {
   const browser = await chromium.launch();
-  const desktop = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 };
+  const desktop = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, timezoneId: 'Asia/Kolkata', locale: 'en-IN' };
 
   const shot = async (page, name, opts = {}) => {
     await page.waitForTimeout(600);
@@ -81,7 +81,9 @@ async function main() {
     await tab(page, 'dashboard');
     await shot(page, '05-invigilator-dashboard');
     await tab(page, 'unlock');
-    await shot(page, '06-unlock');
+    const ready = await page.$$eval('#unlock-paper-select option', (os) => (os.find((o) => /Computer Networks/.test(o.textContent)) || {}).value);
+    if (ready) await page.selectOption('#unlock-paper-select', ready);
+    await shot(page, '06-unlock', { fullPage: true });
     await ctx.close();
   });
 
@@ -95,21 +97,6 @@ async function main() {
     await shot(page, '07-audit-verified');
     await tab(page, 'users');
     await shot(page, '08-admin-users');
-    await ctx.close();
-  });
-
-  // 9. Mobile
-  await step('9. Mobile', async () => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-    const page = await ctx.newPage();
-    await page.goto(BASE);
-    await page.fill('#login-email', `arjun.das@${D}`);
-    await page.fill('#login-password', PW);
-    await page.click('#login-submit-btn');
-    await page.waitForSelector('#view-login:not(.active-view)', { state: 'attached' });
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(4200);
-    await shot(page, '09-mobile');
     await ctx.close();
   });
 

@@ -9,6 +9,22 @@ the exam window has started. Every action lands in a tamper-evident audit log.
 
 **Live demo:** [exammmiiitkottayam.vercel.app](https://exammmiiitkottayam.vercel.app) (frontend on Vercel, API on Render, database on MongoDB Atlas; the free API sleeps when idle, so the first load can take up to a minute)
 
+## Screenshots
+
+Taken from the real app (API + MongoDB) with demo data by the
+[README screenshots workflow](.github/workflows/readme-screenshots.yml).
+
+| | |
+|---|---|
+| **Sign in** | **Paper setter dashboard** |
+| ![Sign in](docs/screenshots/01-login.png) | ![Setter dashboard](docs/screenshots/02-setter-dashboard.png) |
+| **Upload: encrypt + pick k-of-n approvers** | **Approval board: pending, time-locked, ready, unlocked** |
+| ![Upload paper](docs/screenshots/03-upload-paper.png) | ![Approvals](docs/screenshots/04-approvals.png) |
+| **Invigilator dashboard** | **Time-locked unlock and decrypt** |
+| ![Invigilator dashboard](docs/screenshots/05-invigilator-dashboard.png) | ![Unlock](docs/screenshots/06-unlock.png) |
+| **Audit hash chain verified** | **Admin: assign roles to new sign-ups** |
+| ![Audit verified](docs/screenshots/07-audit-verified.png) | ![Admin users](docs/screenshots/08-admin-users.png) |
+
 ## Highlights
 
 - **AES-256-GCM** encryption of every uploaded paper; the key never sits in the database in plain form.
