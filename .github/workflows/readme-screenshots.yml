@@ -57,6 +57,7 @@ jobs:
         if: always()
         run: cat server.log
       - name: Commit screenshots
+        if: always()
         run: |
           rm -f scripts/readme-shots/package.json
           git config user.name "Saranya K"
